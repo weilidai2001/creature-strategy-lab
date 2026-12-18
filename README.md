@@ -7,7 +7,7 @@ the *Creature Strategy Lab* field guide. You don't battle with quick taps. You w
 of IF cards for your companion, Pip, run it, and then step through the replay to find the turn
 that mattered.
 
-**Play it:** https://weilidai2001.github.io/creature-strategy-lab/ (once published to GitHub Pages)
+**Play it:** https://weilidai2001.github.io/creature-strategy-lab/
 — add `?eink` to the address for the black-and-white e-ink version.
 
 Everything runs in the browser: no account, no server, nothing sent anywhere. It works offline
