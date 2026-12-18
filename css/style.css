@@ -1984,6 +1984,7 @@ pre.code {
 body.eink {
   background: #fff;
   color: #000;
+  accent-color: #000;
 }
 
 body.eink * {
