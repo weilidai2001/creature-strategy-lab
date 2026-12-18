@@ -1,0 +1,12 @@
+{
+  "name": "creature-strategy-lab",
+  "private": true,
+  "type": "module",
+  "description": "Teach a creature a rule, watch it decide, and rewind to the moment that changed the battle. A rules-and-replay strategy lab for children.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "node tools/enumerate.mjs",
+    "start": "python3 -m http.server 8672 --bind 127.0.0.1"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#162e3b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Creature Lab">
+  <meta name="description" content="Creature Strategy Lab: teach a creature a rule, watch it make a decision, and rewind to the moment that changed the battle. A rules-and-replay strategy game for children.">
+  <title>Creature Strategy Lab</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <div id="unsaved" role="status" hidden>
+    <span>This session is not saved on this device.</span>
+    <button type="button" data-act="backup">Save a backup file</button>
+  </div>
+
+  <!-- the chain of islands -->
+  <div id="home" class="screen">
+    <header class="home-head">
+      <div class="home-title">
+        <p class="eyebrow">Field guide</p>
+        <h1>Creature <span>Strategy Lab</span></h1>
+        <p class="tagline">Teach a creature a rule. Watch it make a decision. Rewind to the moment that changed the battle.</p>
+        <div id="companion-row"></div>
+      </div>
+      <div class="home-tools">
+        <div class="seg" role="group" aria-label="Screen type">
+          <button type="button" data-act="screen-colour" id="screen-colour">Colour</button>
+          <button type="button" data-act="screen-eink" id="screen-eink">E-ink</button>
+        </div>
+        <button type="button" class="ghost" data-act="help">How it works</button>
+        <button type="button" class="ghost" data-act="notebook">Field notebook</button>
+      </div>
+    </header>
+    <div id="continue-row"></div>
+    <h2 class="section-title">Six rescues</h2>
+    <ol id="islands"></ol>
+    <footer class="home-foot">
+      <label class="check-row"><input type="checkbox" id="pref-predict" data-act="pref-predict"> Ask for a prediction before each run</label>
+      <p>Original characters and islands. Everything runs in this browser: no account, nothing sent anywhere.</p>
+    </footer>
+  </div>
+
+  <!-- one island -->
+  <div id="mission" class="screen" hidden>
+    <header class="bar">
+      <button type="button" class="bar-btn" data-act="home">‹ Islands</button>
+      <div class="bar-title"><b id="m-title"></b><span id="m-lesson"></span></div>
+      <button type="button" class="bar-btn" data-act="notebook">Notebook</button>
+      <button type="button" class="bar-btn icon-only" data-act="help" aria-label="How it works">?</button>
+    </header>
+    <main class="m-main">
+      <section id="stage" aria-label="The encounter">
+        <div class="stage-head"><span id="turn-label"></span><span id="mode-tag"></span></div>
+        <div id="arena"></div>
+        <p id="narration" aria-live="polite"></p>
+        <div id="stage-bottom"></div>
+      </section>
+      <section id="panel" aria-label="The plan">
+        <div id="panel-top"></div>
+        <ol id="cards"></ol>
+        <div id="panel-foot"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- saved plans and backups -->
+  <div id="notebook" class="screen" hidden>
+    <header class="bar">
+      <button type="button" class="bar-btn" data-act="notebook-back">‹ Back</button>
+      <div class="bar-title"><b>Field notebook</b><span>Saved plans travel to any island</span></div>
+    </header>
+    <div id="nb-body" class="page"></div>
+  </div>
+
+  <!-- two runs side by side -->
+  <div id="compare" class="screen" hidden>
+    <header class="bar">
+      <button type="button" class="bar-btn" data-act="compare-back">‹ Back</button>
+      <div class="bar-title"><b>Compare plans</b><span id="cmp-sub"></span></div>
+    </header>
+    <div id="cmp-body" class="page"></div>
+  </div>
+
+  <div id="sheet" hidden>
+    <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="sheet-title"></div>
+  </div>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><p class="noscript">Creature Strategy Lab needs JavaScript turned on.</p></noscript>
+</body>
+</html>
