@@ -2,7 +2,7 @@
 // Every GitHub Pages project on this account shares one origin, and so one set of caches:
 // only ever delete our own old versions, never another app's.
 const PREFIX = 'creature-strategy-lab-';
-const CACHE = PREFIX + 'v2';
+const CACHE = PREFIX + 'v3';
 const ASSETS = [
   './',
   './index.html',
@@ -24,7 +24,9 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(ASSETS))
+      // 'reload' skips the browser's HTTP cache (GitHub Pages sets max-age=600), so a new
+      // version's cache is filled with the new files rather than the ones fetched minutes ago.
+      .then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -44,7 +46,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.open(CACHE).then((cache) =>
       cache.match(request, { ignoreSearch: true }).then((cached) => {
-        const fresh = fetch(request)
+        const fresh = fetch(request, { cache: 'no-cache' })
           .then((response) => {
             if (response.ok) cache.put(request, response.clone());
             return response;
