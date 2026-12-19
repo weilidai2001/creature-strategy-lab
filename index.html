@@ -36,6 +36,10 @@
           <button type="button" data-act="screen-colour" id="screen-colour">Colour</button>
           <button type="button" data-act="screen-eink" id="screen-eink">E-ink</button>
         </div>
+        <div class="seg sound-seg" role="group" aria-label="Sound">
+          <button type="button" data-act="pref-music" id="pref-music" aria-pressed="true">Music</button>
+          <button type="button" data-act="pref-sfx" id="pref-sfx" aria-pressed="true">Sounds</button>
+        </div>
         <button type="button" class="ghost" data-act="help">How it works</button>
         <button type="button" class="ghost" data-act="notebook">Field notebook</button>
       </div>
@@ -54,6 +58,7 @@
     <header class="bar">
       <button type="button" class="bar-btn" data-act="home">‹ Islands</button>
       <div class="bar-title"><b id="m-title"></b><span id="m-lesson"></span></div>
+      <button type="button" class="bar-btn icon-only sound-btn" data-act="sound" id="bar-sound" aria-pressed="true" aria-label="Sound"></button>
       <button type="button" class="bar-btn" data-act="notebook">Notebook</button>
       <button type="button" class="bar-btn icon-only" data-act="help" aria-label="How it works">?</button>
     </header>

@@ -7,6 +7,7 @@ import { buildFrames, frameSnapshot, frameIndex, alignRuns } from './replay.js';
 import * as X from './explain.js';
 import { loadStore, saveStore, missionState, addRun, makeBackup, readBackup, mergeBackup, cleanName, defaultStore } from './store.js';
 import { pipSVG, ramSVG, chickSVG, icon } from './sprites.js';
+import * as sound from './sound.js';
 
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
@@ -99,6 +100,104 @@ function show(screen) {
   S.screen = screen;
   for (const id of ['home', 'mission', 'notebook', 'compare']) $('#' + id).hidden = id !== screen;
   window.scrollTo(0, 0);
+  sound.music(screenMusic());
+}
+
+// ---- sound --------------------------------------------------------------------------------------
+
+// Calm music while planning, a steadier beat while watching a replay.
+function screenMusic() {
+  if (S.screen === 'mission') return S.mode === 'replay' ? 'encounter' : 'planning';
+  return 'islands';
+}
+
+function musicOn() {
+  return S.store.prefs.music !== false;
+}
+
+function sfxOn() {
+  return S.store.prefs.sfx !== false;
+}
+
+function syncSound() {
+  sound.setPrefs(musicOn(), sfxOn());
+  sound.music(screenMusic());
+  renderSoundButtons();
+}
+
+function renderSoundButtons() {
+  const m = $('#pref-music');
+  const x = $('#pref-sfx');
+  const bar = $('#bar-sound');
+  if (m) {
+    m.classList.toggle('on', musicOn());
+    m.setAttribute('aria-pressed', String(musicOn()));
+    m.innerHTML = icon('note') + '<span>Music</span>';
+  }
+  if (x) {
+    x.classList.toggle('on', sfxOn());
+    x.setAttribute('aria-pressed', String(sfxOn()));
+    x.innerHTML = icon('sound') + '<span>Sounds</span>';
+  }
+  if (bar) {
+    const on = musicOn() || sfxOn();
+    bar.innerHTML = icon(on ? 'sound' : 'mute');
+    bar.setAttribute('aria-pressed', String(on));
+    bar.setAttribute('aria-label', on ? 'Sound is on. Tap to turn music and sounds off.' : 'Sound is off. Tap to turn music and sounds on.');
+  }
+}
+
+// The sound each button makes. Run, the replay and the end of a run make their own.
+const ACT_SFX = {
+  open: 'whoosh', home: 'back', notebook: 'page', 'notebook-back': 'back', help: 'tap', 'sheet-close': 'back',
+  'screen-colour': 'tick', 'screen-eink': 'tick', 'rename-pip': 'tap', 'rename-pip-save': 'select', 'name-idea': 'tick',
+  'add-card': 'cardAdd', 'card-up': 'tick', 'card-down': 'tick', 'card-del': 'cardRemove', 'add-join': 'cardAdd',
+  'toggle-join': 'tick', 'del-check': 'cardRemove', 'pick-check': 'tap', 'pick-action': 'tap', 'pick-cue': 'select',
+  'pick-shell': 'select', 'pick-kind': 'tap', 'pick-op': 'tick', 'num-dec': 'tick', 'num-inc': 'tick', 'picker-back': 'back',
+  'picker-done': 'select', 'pick-act': 'select', undo: 'undo', 'rename-plan': 'tap', 'rename-plan-save': 'select', code: 'tap',
+  'view-run': 'whoosh', play: 'tap', speed: 'tick', 'goto-turn': 'whoosh', 'edit-run': 'tap', 'back-draft': 'back',
+  compare: 'whoosh', 'compare-back': 'back', 'cmp-pin': 'select', 'cmp-watch': 'whoosh', hint: 'chime', 'hint-more': 'chime',
+  'hint-show': 'chime', 'try-idea': 'select', 'use-worked': 'select', 'save-plan': 'tap', 'save-plan-go': 'save',
+  'nb-use': 'select', 'nb-rename': 'tap', 'nb-rename-save': 'select', 'nb-delete': 'tap', 'nb-delete-go': 'cardRemove',
+};
+
+let lastFrameSound = 0;
+let lastStepSound = 0;
+
+// One step forward in the replay plays what happens in it; a jump, a step back or a fast scrub
+// only ticks.
+function frameSound(from, to) {
+  const v = S.view;
+  const now = Date.now();
+  if (to !== from + 1 || now - lastFrameSound < 140) {
+    if (now - lastStepSound > 60) sound.sfx('step');
+    lastStepSound = now;
+    return;
+  }
+  lastFrameSound = now;
+  const run = v.run;
+  const frame = v.frames[to];
+  if (frame.phase === 'end') {
+    sound.stinger(run.outcome === 'win' ? (v.firstClear ? 'rescue' : 'win') : 'lose');
+    return;
+  }
+  const t = run.turns[frame.turn];
+  if (frame.phase === 'reveal') {
+    sound.sfx(t.before.cue === 'glow' ? 'glow' : 'quiet');
+    if (t.before.shell === 'closed') sound.sfx('shellClose', { delay: 0.2 });
+  } else if (frame.phase === 'decide') {
+    const index = run.plan.rules.map((r) => r.id).indexOf(t.decision.ruleId);
+    sound.sfx(index === -1 ? 'cardOther' : 'cardYes', { index });
+  } else if (frame.phase === 'act') {
+    const e = t.events[0];
+    sound.sfx(e.op === 'strike' && e.blockedBy === 'shell' ? 'bounce' : e.op);
+    if (t.ended === 'win') sound.sfx('foeDown', { delay: 0.3 });
+  } else if (frame.phase === 'respond') {
+    const e = t.events[1];
+    if (e.blockedBy === 'guard') sound.sfx('block');
+    else sound.sfx('hurt', { big: e.requested >= 6 });
+    if (t.ended === 'lose') sound.sfx('pipDown', { delay: 0.3 });
+  }
 }
 
 let toastTimer = null;
@@ -244,6 +343,8 @@ function renderMission() {
   $('#m-title').textContent = m.number + ' · ' + m.title;
   $('#m-lesson').textContent = m.lesson;
   document.title = m.title + ' · Creature Strategy Lab';
+  sound.music(screenMusic());
+  renderSoundButtons();
   renderStage();
   renderPanel();
 }
@@ -602,6 +703,7 @@ function openActionPicker(i) {
 function tryRun() {
   const v = validatePlan(draft(), S.mission);
   if (!v.ok) {
+    sound.sfx('nope');
     focusFirstGap();
     toast(v.errors.length ? v.errors[0] : 'Fill the empty slot first.');
     return;
@@ -648,6 +750,7 @@ function startRun(prediction, variant) {
     if (!ms.bestTurn || run.finalTurn < ms.bestTurn) ms.bestTurn = run.finalTurn;
   }
   persist();
+  sound.sfx('go');
   openReplay(entry, 0, !eink());
   S.view.firstClear = firstClear;
 }
@@ -711,6 +814,7 @@ function tick() {
   if (v.index < v.frames.length - 1) {
     v.index++;
     renderFrame();
+    frameSound(v.index - 1, v.index);
   }
   if (v.index >= v.frames.length - 1) {
     v.playing = false;
@@ -725,8 +829,10 @@ function seek(i) {
   if (!v) return;
   const j = Math.max(0, Math.min(v.frames.length - 1, i));
   if (j === v.index) return;
+  const from = v.index;
   v.index = j;
   renderFrame();
+  frameSound(from, j);
 }
 
 function renderReplayStage() {
@@ -1212,6 +1318,7 @@ function openHelp() {
     '<h3>A turn</h3><ol><li>The ram shows its move: are the horns glowing? Is the shell closed?</li><li>' + F('{pip} reads the cards and picks one move.') + '</li><li>' + F('{pip} acts. If the ram reaches 0 HP, {pip} wins straight away.') + '</li><li>' + F('The ram hits back, unless {pip} guarded.') + '</li></ol>' +
     '<h3>Moves</h3><dl class="moves">' + acts.map((a) => '<dt>' + icon(a) + ' ' + X.actionLabel(a) + '</dt><dd>' + F(X.ACTION_INFO[a].desc) + '</dd>').join('') + '</dl>' +
     '<h3>Playing together</h3><p>' + F('One person predicts what {pip} will do while the other arranges the cards. Swap after the replay. Anyone can slow the replay down; it never changes what happens.') + '</p>' +
+    '<h3>Sound</h3><p>' + F('The music and sounds are made by this page as you play: calm music while you plan, a steadier beat in the replay, and a sound for every move {pip} makes. Turn them off on the islands page, or with the speaker button at the top.') + '</p>' +
     '<h3>Keys</h3><p class="muted">← → step the replay · Space play or pause · Ctrl/⌘ Z undo · Tab and Enter work everywhere.</p>',
     { wide: true },
   );
@@ -1236,6 +1343,17 @@ function handle(act, el, ev) {
     case 'screen-colour': setEink(false); break;
     case 'screen-eink': setEink(true); break;
     case 'pref-predict': S.store.prefs.predict = el.checked; persist(); break;
+    case 'pref-music': S.store.prefs.music = !musicOn(); persist(); syncSound(); break;
+    case 'pref-sfx': S.store.prefs.sfx = !sfxOn(); persist(); syncSound(); sound.sfx('select'); break;
+    case 'sound': {
+      const on = !(musicOn() || sfxOn());
+      S.store.prefs.music = on;
+      S.store.prefs.sfx = on;
+      persist();
+      syncSound();
+      sound.sfx('select');
+      break;
+    }
     case 'rename-pip': nameSheet('Name your companion', S.store.companion, NAME_IDEAS, 'rename-pip-save', 'Every card and replay will use this name.'); break;
     case 'rename-pip-save': {
       S.store.companion = cleanName($('#name-input').value, S.store.companion);
@@ -1435,9 +1553,11 @@ function handle(act, el, ev) {
       openSheet(sheetHead('Clear everything?') + '<p>Every island, plan, run and name on this device will be cleared. This can’t be undone, unless you have a backup file.</p><div class="sheet-foot"><button type="button" class="ghost" data-act="sheet-close" autofocus>Keep everything</button><button type="button" class="danger" data-act="reset-go">Clear everything</button></div>');
       break;
     case 'reset-go': {
-      const keepEink = S.store.prefs.eink;
+      const keep = S.store.prefs;
       S.store = defaultStore();
-      S.store.prefs.eink = keepEink;
+      S.store.prefs.eink = keep.eink;
+      S.store.prefs.music = keep.music;
+      S.store.prefs.sfx = keep.sfx;
       S.undo = {};
       S.mission = null;
       persist();
@@ -1478,6 +1598,7 @@ document.addEventListener('click', (ev) => {
     handle(el.dataset.act, el, null);
     return;
   }
+  if (ACT_SFX[el.dataset.act]) sound.sfx(ACT_SFX[el.dataset.act]);
   handle(el.dataset.act, el, ev);
 });
 
@@ -1543,6 +1664,8 @@ document.addEventListener('visibilitychange', () => {
 document.body.classList.toggle('eink', resolveEink());
 persist();
 renderHome();
+sound.install();
+syncSound();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }

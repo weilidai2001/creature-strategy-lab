@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sound board · Creature Strategy Lab</title>
+  <style>
+    body { font: 16px/1.4 system-ui, sans-serif; margin: 24px; color: #15303d; max-width: 980px; }
+    h1 { margin: 0 0 4px; }
+    p { margin: 4px 0 16px; }
+    h2 { margin: 24px 0 8px; }
+    .grid button { font: inherit; margin: 0 8px 8px 0; padding: 10px 14px; border: 2px solid #15303d; border-radius: 10px; background: #fff; cursor: pointer; min-height: 48px; }
+    .grid button.on { background: #15303d; color: #fff; }
+    table { border-collapse: collapse; margin-top: 8px; }
+    th, td { text-align: right; padding: 3px 10px; border-bottom: 1px solid #dde; }
+    th:first-child, td:first-child { text-align: left; }
+    .muted { color: #667; }
+  </style>
+</head>
+<body>
+  <h1>Sound board</h1>
+  <p>Every sound in Creature Strategy Lab, played by the game's own synthesiser (<code>js/sound.js</code>, music in <code>js/tracks.js</code>). Nothing here is a recording: it is all made as it plays, and all original.</p>
+
+  <h2>Music</h2>
+  <p class="muted">The islands page, planning a run, and watching a replay. Tap again to stop.</p>
+  <div class="grid" id="tracks"></div>
+
+  <h2>Jingles</h2>
+  <div class="grid" id="stingers"></div>
+
+  <h2>Sound effects</h2>
+  <div class="grid" id="sfx"></div>
+
+  <h2>Levels</h2>
+  <p class="muted">Each sound rendered offline. The music averages about −24 dB; the replay's sounds should sit a few dB above it, button sounds a little below, and no peak above −3 dB. The level of each effect is set in <code>SFX_LEVEL</code> in <code>js/sound.js</code>.</p>
+  <div class="grid"><button type="button" id="measure">Measure levels</button></div>
+  <div id="levels"></div>
+
+  <script type="module">
+    import * as S from '../js/sound.js';
+    import { TRACKS, STINGERS, compileTrack } from '../js/tracks.js';
+
+    S.install();
+    S.setPrefs(true, true);
+    const el = (id) => document.getElementById(id);
+    const button = (label, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.addEventListener('click', () => fn(b));
+      return b;
+    };
+
+    let playing = null;
+    for (const id of S.TRACK_NAMES) {
+      el('tracks').appendChild(button(TRACKS[id].title + ' (' + id + ')', (b) => {
+        for (const x of el('tracks').children) x.classList.remove('on');
+        playing = playing === id ? null : id;
+        if (playing) b.classList.add('on');
+        S.music(playing);
+      }));
+    }
+    for (const id of S.STINGER_NAMES) el('stingers').appendChild(button(STINGERS[id].title, () => S.stinger(id)));
+    for (const id of S.SFX_NAMES) el('sfx').appendChild(button(id, () => S.sfx(id, { index: 1, big: true })));
+
+    const SR = 44100;
+    const db = (x) => (x > 0 ? (20 * Math.log10(x)).toFixed(1) : '−∞');
+    function measure(buf) {
+      const d = buf.getChannelData(0);
+      let peak = 0;
+      let sum = 0;
+      for (let i = 0; i < d.length; i++) {
+        const a = Math.abs(d[i]);
+        if (a > peak) peak = a;
+        sum += d[i] * d[i];
+      }
+      const w = Math.floor(SR * 0.3);
+      const step = Math.floor(SR * 0.05);
+      let best = 0;
+      for (let s = 0; s + w <= d.length; s += step) {
+        let acc = 0;
+        for (let i = s; i < s + w; i++) acc += d[i] * d[i];
+        best = Math.max(best, acc / w);
+      }
+      return { peak: db(peak), loud: db(Math.sqrt(best)), avg: db(Math.sqrt(sum / d.length)) };
+    }
+    async function render(seconds, fill) {
+      const ac = new OfflineAudioContext(1, Math.ceil(SR * seconds), SR);
+      fill(ac);
+      return measure(await ac.startRendering());
+    }
+
+    el('measure').addEventListener('click', async () => {
+      const rows = [];
+      for (const id of S.TRACK_NAMES) {
+        const c = compileTrack(TRACKS[id]);
+        rows.push(['music: ' + id, await render(c.duration + 1, (ac) => {
+          const bus = ac.createGain();
+          bus.gain.value = 0.55;
+          bus.connect(ac.destination);
+          const echo = S.makeEcho(ac, bus);
+          for (let i = 0; i < c.length; i++) S.playStep(ac, { dry: bus, echo }, c, i, 0.01 + i * c.stepDur);
+        })]);
+      }
+      for (const id of S.STINGER_NAMES) {
+        const c = compileTrack(STINGERS[id]);
+        rows.push(['jingle: ' + id, await render(c.duration + 1.5, (ac) => {
+          for (let i = 0; i < c.length; i++) S.playStep(ac, { dry: ac.destination, echo: null }, c, i, 0.01 + i * c.stepDur);
+        })]);
+      }
+      for (const id of S.SFX_NAMES) rows.push([id, await render(1.5, (ac) => S.playSfx(ac, ac.destination, id, 0.01, { index: 1, big: true }))]);
+      el('levels').innerHTML = '<table id="level-table"><thead><tr><th>Sound</th><th>Peak (dB)</th><th>Loudest 300 ms (dB)</th><th>Average (dB)</th></tr></thead><tbody>' +
+        rows.map((r) => '<tr><td>' + r[0] + '</td><td>' + r[1].peak + '</td><td>' + r[1].loud + '</td><td>' + r[1].avg + '</td></tr>').join('') + '</tbody></table>';
+    });
+  </script>
+</body>
+</html>

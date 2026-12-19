@@ -73,7 +73,24 @@ The puzzles were checked by enumerating every plan of up to two single-check car
 - **Backup**: save and restore a JSON file. Imports are validated first and added as copies.
 - Rename your companion; every card and replay uses the name.
 
-## Screens
+## Music and sound
+
+Three pieces of music and a sound for everything Pip does, all original and all made by the page
+as it plays (Web Audio): there are no audio files, so nothing to license, credit or download, and
+the offline copy stays small.
+
+- **Island hopping** on the islands page, **Thinking it over** (slow, no drums) while you plan,
+  and **The encounter** while you watch a replay. Switching screens crossfades between them.
+- Every step of the replay has its sound: the ram's horns glowing or quiet, the shell snapping
+  shut, the card Pip picks (a higher chime for each card further down), then Strike, Guard, Mend,
+  Focus or Blast, and the ram's hit back. A run ends with a short jingle: a fanfare for a first
+  rescue, a gentle "try again" for a loss. Stepping back or scrubbing only ticks.
+- **Music** and **Sounds** switch separately on the islands page; the speaker button on an island
+  turns both off or on. Nothing plays until the first tap (browsers require one), and sound
+  pauses while the page is hidden.
+- [`tools/sounds.html`](tools/sounds.html) is a sound board: play any piece, jingle or effect,
+  and measure their levels. The effects are set to sit a few dB above the music.
+
 
 - **iPad Pro 11"**: landscape puts the encounter on the left and the plan on the right; portrait
   stacks them. Touch targets are at least 48 px, and everything works with a keyboard too
@@ -90,7 +107,7 @@ No build step: plain ES modules.
 
 ```bash
 npm start        # http://127.0.0.1:8672
-npm test         # engine fixtures from the field guide, replay, compare, storage, backups
+npm test         # engine fixtures from the field guide, replay, compare, storage, backups, music
 npm run check    # enumerate short plans for every island
 ```
 
@@ -112,7 +129,10 @@ included. The service worker only clears its own caches, so it is safe on a shar
 - `js/store.js`: the notebook in `localStorage`, run pruning, backup and restore
 - `js/sprites.js`: the pixel-art creatures and icons, in colour and black and white
 - `js/app.js`: screens, the card editor, the replay player, compare, the notebook
-- `tools/enumerate.mjs`: the puzzle check; `tools/make-icon.mjs`: the app icon
+- `js/sound.js`: the synthesiser, the sound effects and the music player
+- `js/tracks.js`: the music, written out bar by bar
+- `tools/enumerate.mjs`: the puzzle check; `tools/make-icon.mjs`: the app icon;
+  `tools/sounds.html`: the sound board
 
 ## Differences from the field guide
 

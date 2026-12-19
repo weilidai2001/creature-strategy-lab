@@ -13,7 +13,7 @@ export function defaultStore() {
   return {
     schemaVersion: STORE_SCHEMA,
     companion: 'Pip',
-    prefs: { eink: null, predict: true, speed: 1 },
+    prefs: { eink: null, predict: true, speed: 1, music: true, sfx: true },
     lastMission: null,
     missions: {},
     notebook: [],

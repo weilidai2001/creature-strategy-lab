@@ -300,6 +300,14 @@ button.link {
   color: var(--navy);
 }
 
+.sound-seg button .icon {
+  margin-right: 6px;
+}
+
+.bar-btn.sound-btn .icon {
+  display: block;
+}
+
 .home-tools button.ghost {
   color: #fff;
   border-color: rgba(255, 255, 255, 0.35);
@@ -522,6 +530,9 @@ button.link {
   color: var(--sun);
   font-weight: 700;
   font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .page {
@@ -1969,6 +1980,28 @@ pre.code {
 
   .transport .speed {
     flex-basis: 40%;
+  }
+
+  .bar-btn {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+
+/* Phones: the island's title gets its own row under the buttons. */
+@media (max-width: 520px) {
+  #mission .bar {
+    flex-wrap: wrap;
+  }
+
+  #mission .bar > .bar-btn:first-child {
+    margin-right: auto;
+  }
+
+  #mission .bar-title {
+    order: 10;
+    flex-basis: 100%;
+    padding: 6px 2px 0;
   }
 }
 

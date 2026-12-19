@@ -2,7 +2,7 @@
 // Every GitHub Pages project on this account shares one origin, and so one set of caches:
 // only ever delete our own old versions, never another app's.
 const PREFIX = 'creature-strategy-lab-';
-const CACHE = PREFIX + 'v3';
+const CACHE = PREFIX + 'v4';
 const ASSETS = [
   './',
   './index.html',
@@ -12,8 +12,10 @@ const ASSETS = [
   './js/explain.js',
   './js/missions.js',
   './js/replay.js',
+  './js/sound.js',
   './js/sprites.js',
   './js/store.js',
+  './js/tracks.js',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',
